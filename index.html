@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>عصير الساحة | Al Saha Juices</title>
+<meta name="description" content="قائمة عصير الساحة: عصير طازج، كريب، بوظة، قشطة وفواكه. Al Saha Juices menu: fresh juice, crepes, ice cream, ashta and fruit.">
+<!-- Preview with draft prices: keeps it out of Google. Delete this line when the shop opens. --><meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="عصير الساحة">
+<meta property="og:title" content="عصير الساحة | Al Saha Juices">
+<meta property="og:description" content="عصير طازج، كريب، بوظة، قشطة وفواكه">
+<meta property="og:url" content="https://mahdi-chihime.github.io/alsaha-juices/">
+<meta property="og:image" content="https://mahdi-chihime.github.io/alsaha-juices/img/icon-512.png">
+<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
+<meta name="theme-color" content="#ff9a2e">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="img/icon-48.png"><link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/lalezar-ar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#menu" data-t="skip"></a>
+<div class="flood" aria-hidden="true"><i></i><i></i></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<main>
+<section id="stage" aria-roledescription="carousel">
+  <header><a href="#stage" class="logo"><img src="img/logo.webp" width="320" height="320" alt="عصير الساحة"></a><button id="lang" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><span></span></button></header>
+  <div id="title" aria-live="polite"><h1></h1><p></p></div>
+  <img id="still" alt="" decoding="async"><div id="touch"></div>
+  <button id="prev" class="arrow" type="button"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+  <button id="next" class="arrow" type="button"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+  <div class="deck">
+    <div id="sizes" role="radiogroup"></div>
+    <div class="buy"><p id="price"></p><button id="add" type="button"></button></div>
+    <div id="rail"></div>
+  </div>
+</section>
+
+<div id="menu">
+  <nav id="tabs"></nav>
+  <section id="juice" class="sec"><div class="win"><img id="now" alt=""></div><div class="wrap">
+    <div class="head d"><h2 data-t="juice"></h2></div>
+    <p class="hint d" data-t="hint"></p>
+    <div id="juices"></div>
+  </div></section>
+  <div id="rest"></div>
+</div>
+</main>
+
+<footer id="find" class="sec"><div class="win"><img src="img/logo.webp" alt=""></div><div class="wrap">
+  <h2 data-t="where"></h2>
+  <a id="map" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.500C4.5 15 12 22 12 22s7.5-7 7.5-12.500A7.5 7.5 0 0 0 12 2Zm0 10.200a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.600Z"/></svg><span><b data-t="map"></b><span id="addr"></span></span></a>
+  <h3 data-t="touch"></h3><div class="links">
+    <a id="wa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3v-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.8.8-1 1.7-.7 2.7.7 2.3 3.3 5 6 5.8 1.7.5 3.2-.2 3.5-1.3.1-.5.1-.8 0-.9l-.5-.1Z"/></svg><span dir="ltr"></span></a>
+    <a id="ig" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><path d="M17.3 6.7h.01" stroke-width="2.6" stroke-linecap="round"/></svg><span dir="ltr"></span></a>
+  </div><p id="rate"></p>
+</div></footer>
+
+<button id="bar" type="button" hidden></button>
+<dialog id="order" aria-labelledby="ot"><div class="sheet">
+  <div class="top"><h2 id="ot" data-t="order"></h2><button id="close" class="x" type="button"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ul id="lines"></ul><p id="total"></p>
+  <a id="send" target="_blank" rel="noopener" data-t="send"></a><p class="note" data-t="show"></p>
+</div></dialog>
+<dialog id="langs" aria-labelledby="lt"><div class="sheet"><div class="top"><h2 id="lt" data-t="language"></h2><button class="x" type="button"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div><div id="all"></div></div></dialog>
+<div id="say" role="status"></div>
+<noscript><p style="padding:24px;text-align:center">WhatsApp 79 044 005</p></noscript>
+<script src="menu.js"></script>
+<script src="lang/all.js"></script><script src="lang/ar.js"></script><script src="lang/en.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
