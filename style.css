@@ -139,3 +139,8 @@ dialog::backdrop{background:#04290f99}dialog[open]{animation:sh .35s cubic-bezie
 @media(min-width:560px) and (max-width:900px) and (min-aspect-ratio:1/1){.sec{grid-template-columns:58fr 42fr}.sec .wrap{padding-inline:14px 6px}.row .nm b,.item .nm b{font-size:19px}.p{font-size:13px;padding-inline:2px}.p small{font-size:13px}.row{grid-template-columns:32px minmax(84px,1.5fr) repeat(var(--k),minmax(58px,1fr));column-gap:4px}.row .go{grid-template-columns:32px minmax(0,1fr)}.item{padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 #lines small[lang=ar]{text-align:left}
+/* very big phone text: the name on its own line, each price with its size */
+#juices .p em{display:none}#juices.big .p em{display:block;font-style:normal;font-weight:600;font-size:13px}.big .row{display:flex;flex-wrap:wrap;gap:6px;padding-block:6px}.big .row .go{flex:1 0 100%;min-height:44px;padding-block:0}.big .row .p{flex:1 0 auto;padding:6px 8px}.big .none,.big .cols>span{display:none}
+/* phones without a real dialog */
+dialog:not([open]){display:none}dialog.old[open]{display:block;position:fixed;inset:auto 0 0;z-index:50;overflow:auto;box-shadow:0 0 0 100vmax #04290f99}
+@media(max-width:359px){#sizes{gap:2px;padding-inline:8px}}
