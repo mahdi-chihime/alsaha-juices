@@ -7,7 +7,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"
 /* the colour of the whole screen for each juice */
 const BG = { orange: "#ff9a2e", cocktail: "#ff9c7a", chunks: "#ffc46b", strawberry: "#ff8fa0", mango: "#ffc62b", avocado: "#cde59a", pomegranate: "#ff8093", kiwi: "#b4de55", pineapple: "#ffe04a", guava: "#ffb9b0", banana: "#ffe27a", lemonade: "#f4ee62", carrot: "#ffa64d", apple: "#c6e56a", jallab: "#e3ae86" };
 const SCALE = [.8, .92, 1.04, .84, 1];
-const LOOK = { crepe: ["#ffc071", "photo", "crepe", 454, 280], sweets: ["#ffc4cf", "cut", "ghazl", 720, 519], ashta: ["#d3eda0", "photo", "ashta", 576, 540] }, FIND = "#ffd27a";
+const LOOK = { crepe: "#ffc071", sweets: "#ffc4cf", ashta: "#d3eda0" }, FIND = "#ffd27a";
 
 /* The phone's own language, if the menu knows it. If not: English. The language button always wins. */
 const L = window.LANG, ALL = window.LANGS, RTL = ["ar", "fa", "ur"], SAME = { nb: "no", nn: "no", tl: "fil", in: "id", kmr: "ku" };
@@ -32,17 +32,11 @@ const CUP = '<svg viewBox="0 0 24 30" style="--h:H"><path d="M4 8h16l-2 20H6zM13
 function fit() { const h = $("#title h1"), wide = matchMedia("(min-width:760px) and (min-aspect-ratio:1/1)").matches, box = wide ? root.clientWidth * .36 : root.clientWidth - 28; h.classList.remove("two"); h.style.setProperty("--fs", "100px"); const w = h.scrollWidth && (() => { const r = document.createRange(); r.selectNodeContents(h); return r.getBoundingClientRect().width / (h.getBoundingClientRect().width / h.offsetWidth || 1); })() || 1; const top = Math.min(wide ? 190 : 112, $("#stage").clientHeight * (wide ? .22 : .145)); let fs = Math.min(top, 100 * box / w); if (fs < 46 && /\s/.test(h.textContent)) { /* long names take two lines */ h.classList.add("two"); fs = Math.min(56, top * .56); h.style.setProperty("--fs", fs + "px"); while (fs > 24 && (h.scrollWidth > h.clientWidth + 1 || h.offsetHeight > fs * 2.4)) h.style.setProperty("--fs", (fs -= 2) + "px"); } h.style.setProperty("--fs", fs + "px"); }
 function paint(dir = 0) {
   const j = juices[at], t = $("#title"); t.classList.remove("in");
-  t.firstElementChild.textContent = name(j); t.lastElementChild.textContent = sub(j); t.lastElementChild.lang = subLang(); fit();
+  $("#see").textContent = name(j); $("#see").setAttribute("aria-label", `${T.see}: ${name(j)}`); t.lastElementChild.textContent = sub(j); t.lastElementChild.lang = subLang(); fit();
   if (dir) { t.style.setProperty("--d", dir); void t.offsetWidth; t.classList.add("in"); }
-  if (!priceOf(j, size)) size = 1;
-  const n = j.bottles ? 5 : 3;
-  $("#sizes").innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" role="radio" data-i="${i}" aria-checked="${i === size}" tabindex="${i === size ? 0 : -1}">${(i < 3 ? CUP : BOT).replace("H", [22, 27, 32, 28, 35][i] + "px")}<span>${esc(sizes()[i])}</span></button>`).join(""); { const b = $$("#sizes button"); if (b.slice(0, 3).some(x => x.lastElementChild.offsetWidth > x.clientWidth)) b.slice(0, 3).forEach((x, i) => { x.setAttribute("aria-label", sizes()[i]); x.lastElementChild.textContent = "SML"[i]; }); }
-  cost();
-  $$("#rail button").forEach((b, i) => { b.setAttribute("aria-current", i === at); if (i === at) { const r = $("#rail"); const x = b.getBoundingClientRect(), y = r.getBoundingClientRect(); r.scrollBy({ left: x.left + x.width / 2 - y.left - y.width / 2, behavior: dir && !calm.matches ? "smooth" : "auto" }); } });
 }
-function cost() { const p = priceOf(juices[at], size); $("#price").innerHTML = `<b class="n">${lang === "ar" ? `${ll(p)} <small>ل.ل</small>` : `<small>LL</small> ${ll(p)}`}</b><span class="n" dir="ltr">${usd(p)}</span>`; $("#add").textContent = T.add; }
 /* while scrolling the colour glides, on a swipe it rises like juice */
-const setC = c => { setC.c = c; root.style.setProperty("--c", c); $$(".flood,.cover,.under").forEach(e => e.style.setProperty("--c", c)); $("#sizes").style.setProperty("--cc", c); };
+const setC = c => { setC.c = c; root.style.setProperty("--c", c); $$(".flood,.cover,.under").forEach(e => e.style.setProperty("--c", c)); };
 const tint = c => { if (tint.c === c) return; tint.c = c; $$(".flood i").forEach(x => x.classList.remove("up")); root.classList.add("glide"); setC(c); $('meta[name="theme-color"]').content = c; };
 function color(c, now) { now = now || document.body.classList.contains("near"); tint.c = c; root.classList.remove("glide");
   if (now) setC(c); $('meta[name="theme-color"]').content = c;
@@ -54,21 +48,20 @@ let pic = ""; const still = () => { const w = $("#now"); if (!document.body.clas
 function go(i, dir) { i = (i + juices.length) % juices.length; if (i === at) return; const d = dir || (i > at ? 1 : -1); at = i; const x = root.dir === "rtl" ? -d : d; paint(x); color(BG[juices[at].id] || "#ff9a2e"); if (stage) { stage.show("juice"); stage.flavor(juices[at].id, -x); stage.size(SCALE[size], size > 2); prep(); } last = ["juice", juices[at].id, [SCALE[size], size > 2]].join(); showing = juices[at].id; still(); store.set("saha-juice", juices[at].id); }
 /* neighbours of this juice first, then the list from top to bottom */
 function prep() { const n = juices.length, food = sections.map(s => s.items.map(o => [s.id, o.id]).filter(([k, id]) => (window.JuiceStage.food[k] || []).includes(id))); stage.want([...[1, n - 1].map(i => ["juice", juices[(at + i) % n].id]), ...food.filter(f => f.length).map(f => f[0]), ["find", "pin"], ...[2, 3].map(i => ["juice", juices[(at + i) % n].id]), ...juices.map(j => ["juice", j.id]), ...food.flat()].filter((q, i, l) => l.findIndex(z => z[0] === q[0] && z[1] === q[1]) === i)); }
-function setSize(i, focus) { size = i; $$("#sizes button").forEach((b, k) => { b.setAttribute("aria-checked", k === i); b.tabIndex = k === i ? 0 : -1; if (k === i && focus) b.focus(); }); cost(); stage && stage.size(SCALE[i], i > 2); last = ["juice", juices[at].id, [SCALE[i], i > 2]].join(); }
-function rail() { $("#rail").innerHTML = juices.map((j, i) => `<button type="button" data-i="${i}" aria-label="${esc(name(j))}"><img src="img/fruit/${j.id}.webp" width="160" height="160" alt="" ${i > 6 ? 'loading="lazy"' : ""}></button>`).join(""); }
+/* the first screen is for show. A tap on the drink goes to its line in the menu */
+const see = () => { stage && stage.hop(); toFocus($(`#juices [data-f="${juices[at].id}"]`)); };
+$("#see").onclick = e => { e.preventDefault(); see(); };
 
 /* swipe */
-{ const el = $("#touch"); let x0 = null, y0, t0, dx = 0;
-  el.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = 0; el.setPointerCapture(e.pointerId); });
-  el.addEventListener("pointermove", e => { if (stage && !calm.matches && e.pointerType === "mouse") stage.look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); if (x0 === null) return; dx = e.clientX - x0; stage && !calm.matches && stage.drag(Math.max(-1, Math.min(1, dx / innerWidth * 1.3))); });
+{ const el = $("#touch"); let x0 = null, t0, dx = 0, far = 0;
+  el.addEventListener("pointerdown", e => { x0 = e.clientX; t0 = e.timeStamp; dx = far = 0; el.setPointerCapture(e.pointerId); });
+  el.addEventListener("pointermove", e => { if (stage && !calm.matches && e.pointerType === "mouse") stage.look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); if (x0 === null) return; dx = e.clientX - x0; far = Math.max(far, Math.abs(dx)); stage && !calm.matches && stage.drag(Math.max(-1, Math.min(1, dx / innerWidth * 1.3))); });
   const end = e => { if (x0 === null) return; const v = Math.abs(dx) / Math.max(1, e.timeStamp - t0), ok = e.type === "pointerup" && Math.abs(dx) > 24 && (Math.abs(dx) > innerWidth * .16 || v > .35); x0 = null; stage && stage.drag(0); if (ok) { const n = (dx > 0) === (root.dir === "rtl") ? 1 : -1; go(at + n, n); } };
+  el.addEventListener("click", () => { if (far < 12) see(); });
   el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); }
 const side = s => { const n = (s > 0) === (root.dir !== "rtl") ? 1 : -1; go(at + n, n); };
 $("#prev").onclick = () => side(-1); $("#next").onclick = () => side(1);
-$("#rail").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); };
-$("#sizes").onclick = e => { const b = e.target.closest("button"); if (b) setSize(+b.dataset.i); };
-$("#sizes").onkeydown = e => { const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!k) return; e.preventDefault(); const n = juices[at].bottles ? 5 : 3, d = /Left|Right/.test(e.key) && root.dir === "rtl" ? -k : k; setSize((size + d + n) % n, true); };
-addEventListener("keydown", e => { if (/^Arrow(Left|Right)$/.test(e.key) && !e.target.closest("#sizes,#kind,dialog,#rail") && scrollY < innerHeight / 2 && !$("dialog[open]")) side(e.key === "ArrowRight" ? 1 : -1); });
+addEventListener("keydown", e => { if (/^Arrow(Left|Right)$/.test(e.key) && !e.target.closest("#kind,dialog") && scrollY < innerHeight / 2 && !$("dialog[open]")) side(e.key === "ArrowRight" ? 1 : -1); });
 
 /* ---------- the list ---------- */
 const cell = (o, i) => { const p = priceOf(o, i); return p ? `<button type="button" class="p" data-id="${o.id}"${i == null ? "" : ` data-s="${i}"`} aria-label="${esc(name(o))}${i == null ? "" : ", " + esc(sizes()[i])}, ${ll(p)} ${cur()}, ${usd(p)}"><span class="n">${ll(p)}</span><small class="n" dir="ltr">${usd(p)}</small></button>` : `<span class="none">–</span>`; };
@@ -78,7 +71,7 @@ function list() {
   b.innerHTML = `<div class="under" style="--c:${setC.c}"></div><div class="row cols"><div id="kind" role="radiogroup" aria-label="${esc(T.kind)}">${["cups", "bottles"].map(k => `<button type="button" role="radio" aria-checked="${k === kind}" aria-label="${esc(T[k])}" data-k="${k}"><span>${esc(T[k])}</span></button>`).join("")}</div>${cols.map(i => `<span aria-hidden="true">${esc(sizes()[i])}</span>`).join("")}</div>` + juices.map(j => `<div class="row d" data-k="juice" data-f="${j.id}"><button type="button" class="go" aria-label="${esc(T.see)}: ${esc(name(j))}"><img src="img/fruit/${j.id}.webp" width="160" height="160" alt="" loading="lazy">${nm(j)}</button>${cols.map(i => cell(j, i).replace('<span class="n">', `<em>${esc(sizes()[i])}</em><span class="n">`)).join("")}</div>`).join("");
 }
 function rest() {
-  $("#rest").innerHTML = sections.map(s => { const [, k, img, w, h] = LOOK[s.id] || []; return `<section id="${s.id}" class="sec"><div class="wrap"><h2 class="d">${esc(secName(s))}</h2>${s.items.map(o => `<div class="item d" data-k="${s.id}" data-f="${o.id}">${nm(o)}${o.byWeight ? `<span class="wt">${esc(T.weight)}</span>` : o.cups ? `<span class="tri">${[0, 1, 2].map(i => cell(o, i).replace('<span class="n">', `<em>${esc(sizes()[i])}</em><span class="n">`)).join("")}</span>` : cell(o)}</div>`).join("")}${img ? `<div class="pic ${k} d"><img src="img/${img}.webp" width="${w}" height="${h}" alt="${esc(secName(s))}" loading="lazy"></div>` : ""}</div></section>`; }).join("");
+  $("#rest").innerHTML = sections.map(s => { return `<section id="${s.id}" class="sec"><div class="wrap"><h2 class="d">${esc(secName(s))}</h2>${s.items.map(o => `<div class="item d" data-k="${s.id}" data-f="${o.id}">${nm(o)}${o.byWeight ? `<span class="wt">${esc(T.weight)}</span>` : o.cups ? `<span class="tri">${[0, 1, 2].map(i => cell(o, i).replace('<span class="n">', `<em>${esc(sizes()[i])}</em><span class="n">`)).join("")}</span>` : cell(o)}</div>`).join("")}</div></section>`; }).join("");
   G.cur = null; $("#tabs").innerHTML = `<i class="pill" aria-hidden="true"><img alt="" width="30" height="30"></i>` + [{ id: "juice" }, ...sections].map(s => `<a href="#${s.id}"><span>${esc(tab(s))}</span></a>`).join("") + `<a href="#find" aria-label="${esc(T.where)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.500A7.5 7.5 0 0 0 12 2Zm0 10.200a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.600Z"/></svg></a>`;
 }
 /* cups or bottles: the switch stays on screen, the list keeps its place. A sideways swipe on the list does the same */
@@ -97,7 +90,6 @@ $("#juices").addEventListener("keydown", e => { if (/^Arrow/.test(e.key) && e.ta
 $("#menu").addEventListener("click", e => { const p = e.target.closest(".p"), g = e.target.closest(".go"); if (p) { const s = p.dataset.s === undefined ? null : +p.dataset.s, r = p.closest("[data-f]"); add(p.dataset.id, s); p.classList.add("hit"); setTimeout(() => p.classList.remove("hit"), 450); if (r && r.dataset.k === "juice") pickSize = { id: r.dataset.f, s }; force = r; serve(); fly(p); } if (g) toFocus(g.closest("[data-f]")); });
 /* a tapped price drops into the order bar */
 function fly(p) { const b = $("#bar"); if (calm.matches || b.hidden || !p.animate) return; const r = p.getBoundingClientRect(), t = b.getBoundingClientRect(), i = document.createElement("i"); i.className = "fly"; i.style.cssText = `left:${r.left + r.width / 2 - 14}px;top:${r.top + r.height / 2 - 14}px`; document.body.append(i); const x = t.left + t.width / 2 - r.left - r.width / 2, y = t.top + t.height / 2 - r.top - r.height / 2; i.animate([{ transform: "scale(.4)" }, { transform: `translate(${x * .35}px,${Math.min(-40, y * .1 - 40)}px) scale(1.25)`, offset: .35 }, { transform: `translate(${x}px,${y}px) scale(.5)` }], { duration: 620, easing: "cubic-bezier(.45,.05,.6,1)" }).onfinish = () => { i.remove(); b.animate([{ transform: "scale(1)" }, { transform: "scale(1.05)" }, { transform: "scale(1)" }], 260); }; }
-$("#add").onclick = () => { add(juices[at].id, size); };
 
 /* ---------- the order ---------- */
 let order = []; try { order = JSON.parse(store.get("saha-order") || "[]").filter(l => { const o = find(l.id); return o && l.q > 0 && priceOf(o, l.s); }); } catch {}
@@ -123,8 +115,8 @@ const open = () => show($("#order")); $("#bar").onclick = open; $("#close").oncl
 /* ---------- language ---------- */
 function speak() { spoke = true;
   T = L[lang]; T.names = T.names || {}; numbers(); root.lang = lang; root.dir = RTL.includes(lang) ? "rtl" : "ltr"; root.classList.toggle("sys", !/^(ar|fa|ur)$/.test(lang) && /[^\u0000-\u024f\u1e00-\u1eff\u2000-\u206f]/.test(T.juice + T.order)); $("#lang span").textContent = ALL[lang]; $("#lang").setAttribute("aria-label", T.language + ": " + ALL[lang]); $$("[data-t]").forEach(e => e.textContent = T[e.dataset.t]);
-  const r = root.dir === "rtl"; $("#prev").setAttribute("aria-label", r ? T.next : T.prev); $("#next").setAttribute("aria-label", r ? T.prev : T.next); $$(".x").forEach(b => b.setAttribute("aria-label", T.close)); $("#sizes").setAttribute("aria-label", T.size); $("#stage").setAttribute("aria-label", T.juice);
-  stage && stage.side(r ? -1 : 1); $("#rate").textContent = `$1 = ${money(M.rate / 1000)}`; $("#addr").innerHTML = `<span lang="ar" dir="rtl">${esc(M.address.ar)}</span>` + (lang === "ar" ? "" : `<span lang="en" dir="ltr">${esc(M.address.en)}</span>`); rail(); paint(); list(); rest(); bill(); measure();
+  const r = root.dir === "rtl"; $("#prev").setAttribute("aria-label", r ? T.next : T.prev); $("#next").setAttribute("aria-label", r ? T.prev : T.next); $$(".x").forEach(b => b.setAttribute("aria-label", T.close)); $("#stage").setAttribute("aria-label", T.juice);
+  stage && stage.side(r ? -1 : 1); $("#rate").textContent = `$1 = ${money(M.rate / 1000)}`; $("#addr").innerHTML = `<span lang="ar" dir="rtl">${esc(M.address.ar)}</span>` + (lang === "ar" ? "" : `<span lang="en" dir="ltr">${esc(M.address.en)}</span>`); paint(); list(); rest(); bill(); measure();
   $("#all").innerHTML = Object.keys(ALL).map(c => `<button type="button" lang="${c}" data-c="${c}" aria-pressed="${c === lang}">${ALL[c]}</button>`).join("");
 }
 /* the last language asked for wins, however late the others arrive */
@@ -174,10 +166,12 @@ $("#stage").addEventListener("focusin", e => { if (G.p > .2 && e.target.matches(
 function pill(i) { const w = G.tabs, el = $("#tabs .pill"), n = $("#tabs"), x = w.slice(0, i).reduce((a, b) => a + b, 0), wide = w[i] + (i < w.length - 1 ? 30 : 0), r = root.dir === "rtl" ? -1 : 1; el.style.width = wide + "px"; el.style.transform = `translateX(${r * x}px)`; n.scrollTo({ left: r * (x + wide / 2 + 4 - n.clientWidth / 2), behavior: calm.matches || !document.body.classList.contains("docked") ? "auto" : "smooth" }); }
 function token(t) { const m = $("#tabs .pill img"); if (m.dataset.t === t) return; const first = !m.dataset.t; m.dataset.t = t; m.style.visibility = t ? "" : "hidden"; if (!t) return; m.src = `img/${t}.webp`; if (!first && !calm.matches && m.animate && document.body.classList.contains("docked")) m.animate([{ transform: "rotate(-200deg) scale(.35)" }, { transform: "rotate(14deg) scale(1.14)", offset: .7 }, { transform: "none" }], { duration: 420, easing: "ease-out" }); }
 /* put what the reader is looking at into the 3D */
-const PIC = (k, id) => k === "juice" ? "juice/" + id : k === "find" ? "logo" : (LOOK[k] || [])[2] || "logo";
+/* pictures made from the 3D dishes, for phones without 3D and until a dish is ready. The exact dish if it has arrived, else the first of its section */
+const shots = {}, shot = p => { if (!shots[p]) { const i = shots[p] = new Image(); i.onload = () => { last = ""; if (G.p >= .72) serve(); }; i.src = `img/${p}.webp`; } return shots[p].complete && shots[p].naturalWidth > 0; };
+const PIC = (k, id) => { if (k === "juice") return "juice/" + id; if (k === "find") return "dish/pin"; const s = sections.find(s => s.id === k), first = "dish/" + s.items[0].id; s.items.forEach(o => shot("dish/" + o.id)); return shot("dish/" + id) ? "dish/" + id : first; };
 function serve() {
   if (!juices.length) return; lastT = performance.now(); const r = force || (G.now && G.now.e), hero = G.p < .72 && !force; force = null; let k = "juice", id = juices[at].id, sz = [SCALE[size], size > 2], c = BG[id] || "#ff9a2e";
-  if (!hero && G.atFind) { k = "find"; id = "pin"; c = FIND; } else if (!hero && r) { k = r.dataset.k; id = r.dataset.f; if (k === "juice") { const s = pickSize && pickSize.id === id && pickSize.s != null ? pickSize.s : kind === "cups" || !juices.find(j => j.id === id).bottles ? 1 : 3; sz = [SCALE[s], s > 2]; c = BG[id] || c; } else c = (LOOK[k] || ["#ffd27a"])[0]; }
+  if (!hero && G.atFind) { k = "find"; id = "pin"; c = FIND; } else if (!hero && r) { k = r.dataset.k; id = r.dataset.f; if (k === "juice") { const s = pickSize && pickSize.id === id && pickSize.s != null ? pickSize.s : kind === "cups" || !juices.find(j => j.id === id).bottles ? 1 : 3; sz = [SCALE[s], s > 2]; c = BG[id] || c; } else c = LOOK[k] || FIND; }
   const key = [k, id, sz].join(); if (key === last) return;
   /* never wait for the 3D: the juice changes colour now and its fruit follows. Food takes over when it is ready */
   shown = k;
@@ -198,7 +192,7 @@ color(BG[juices[at].id], true); still(); setTimeout(() => { if (!spoke) { lang =
 const live = on => { document.body.classList.toggle("live", on); measure(); };
 const no3d = () => { if (/[?&]flat\b/.test(location.search)) return true; if (navigator.connection && navigator.connection.saveData) return true; try { const c = document.createElement("canvas"), g = c.getContext("webgl2"); if (!g) return true; g.getExtension("WEBGL_lose_context")?.loseContext(); return false; } catch { return true; } };
 function start3d() { if (no3d()) return; const s = document.createElement("script"); s.src = "stage.js"; s.onload = () => { try { const st = window.JuiceStage.create($("#gl"), { onFirst() { live(true); }, onWeak() { stage = null; st.active(false); live(false); last = ""; still(); } }); st.calm(calm.matches); calm.addEventListener("change", () => st.calm(calm.matches)); st.side(root.dir === "rtl" ? -1 : 1); st.size(SCALE[size], size > 2); st.flavor(juices[at].id, 1); stage = st; last = ""; scrolled(); prep(); st.start(); $("#gl").addEventListener("webglcontextlost", () => { stage = null; live(false); last = ""; still(); }); window.__stage = st; } catch (e) { stage = null; document.body.classList.remove("live"); still(); } }; document.body.append(s); }
-/* the section photos early, so a fast scroll never meets an empty place */
-addEventListener("load", () => setTimeout(() => { photos.push(...["find", ...sections.map(s => s.id)].map(k => Object.assign(new Image(), { src: `img/${PIC(k)}.webp` }))); }, 900)); const photos = [];
+/* the first dish of each section early, so a fast scroll never meets an empty place */
+addEventListener("load", () => setTimeout(() => ["pin", ...sections.map(s => s.items[0].id)].forEach(id => shot("dish/" + id)), 900));
 if (document.readyState === "complete") start3d(); else addEventListener("load", start3d);
 })();
