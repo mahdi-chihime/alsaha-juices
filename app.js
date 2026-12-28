@@ -137,6 +137,7 @@ $("#wa").href = "https://wa.me/" + M.whatsapp; $("#wa span").textContent = M.pho
 let D = [], F = [], G = {}, pickSize = null, force = null, last = "", holdT = 0, lastT = 0;
 const top0 = e => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; };
 function measure() {
+  if (!$("#juices .cols")) return; /* slow internet: the words are not here yet, it is measured when they are */
   const vh = innerHeight, w = $("#menu>.win"), side = getComputedStyle($("#menu")).display === "grid", bar = 61, wh = w.offsetHeight, cols = $("#juices .cols").offsetHeight;
   G = { vh, side, bar, hero: $("#stage").offsetHeight, edge: bar + (side ? 0 : wh), cols, win: side ? { x: w.getBoundingClientRect().left + w.offsetWidth / 2, y: bar + wh / 2, w: w.offsetWidth * .92, h: Math.min(wh * .92, w.offsetWidth * .92) } : { x: innerWidth / 2, y: bar + wh / 2, w: innerWidth, h: wh }, find: top0($("#find")) };
   /* how far to scroll until the list sits under the 3D: it follows the first screen with no gap */
