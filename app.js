@@ -142,14 +142,17 @@ function measure() {
   const J = $("#juices"); J.classList.remove("big"); J.classList.toggle("big", $$("#juices .p").some(e => e.scrollWidth > e.clientWidth + 1)); /* very big phone text: prices go under the name */
   kindFit(); G.cols = $("#juices .cols").offsetHeight; stage && stage.refit(); D = $$("#menu .d").map(e => ({ e, y: top0(e), h: e.offsetHeight, k: "" })); F = D.filter(d => d.e.dataset.f); scrolled();
 }
-function toFocus(r) { const d = F.find(f => f.e === r); if (d) scrollTo({ top: d.y + d.h / 2 - G.line, behavior: calm.matches ? "auto" : "smooth" }); }
+function toFocus(r) { const d = F.find(f => f.e === r); if (d) scrollTo({ top: tall(d) ? d.y - G.edge - G.cols - 6 : d.y + d.h / 2 - G.line, behavior: calm.matches ? "auto" : "smooth" }); }
+/* with very big phone text a line can be taller than the space: it is cut at the header instead of fading away */
+const tall = d => d.e.dataset.f && d.h > 130;
 let tick = 0;
 function scrolled() {
   tick = 0; if (!G.hero) return; const y = Math.max(0, scrollY), vh = innerHeight, p = Math.min(1, y / G.hero), edge = G.edge + G.cols, still = calm.matches; G.line = edge + Math.max(34, (vh - edge) * .28);
   document.body.classList.toggle("atcup", p < .55); const ps = p.toFixed(2); if (ps !== G.ps) { G.ps = ps; $("#stage").style.setProperty("--p", ps); }
-  let best = null, bd = 1e9; for (const d of F) { const c = Math.abs(d.y + d.h / 2 - y - G.line); if (c < bd) { bd = c; best = d; } }
+  let best = null, bd = 1e9; for (const d of F) { const c = Math.max(0, Math.abs(d.y + d.h / 2 - y - G.line) - (tall(d) ? d.h / 2 : 0)); if (c < bd) { bd = c; best = d; } }
   for (const d of D) { const c = d.y + d.h / 2 - y; if (c < -d.h || c > vh + d.h) { if (d.k !== "off") { d.k = "off"; d.e.style.cssText = "opacity:0;pointer-events:none"; } continue; }
-    const lim = d.e.dataset.k === "juice" ? edge : G.edge, up = Math.max(0, Math.min(1, (lim + Math.min(d.h, 80) * .5 - (c - d.h / 2) - 4) / (Math.min(d.h, 90) * .9 + 14))), dn = Math.max(0, Math.min(1, (c - vh + 130) / 170)), on = d === best && p > .8, o = 1 - up * up, k = [up.toFixed(2), dn.toFixed(2), on].join(); if (k === d.k) continue; d.k = k;
+    const lim = d.e.dataset.k === "juice" ? edge : G.edge; if (tall(d)) { const cut = Math.max(0, Math.round(lim - (c - d.h / 2))), on = d === best && p > .8, k = "t" + cut + on; if (k !== d.k) { d.k = k; d.e.classList.toggle("on", on); d.e.style.cssText = cut ? `clip-path:inset(${cut}px 0 0 0)` : ""; } continue; }
+    const up = Math.max(0, Math.min(1, (lim + Math.min(d.h, 80) * .5 - (c - d.h / 2) - 4) / (Math.min(d.h, 90) * .9 + 14))), dn = Math.max(0, Math.min(1, (c - vh + 130) / 170)), on = d === best && p > .8, o = 1 - up * up, k = [up.toFixed(2), dn.toFixed(2), on].join(); if (k === d.k) continue; d.k = k;
     d.e.classList.toggle("on", on); d.e.style.cssText = (still ? "" : `transform:perspective(620px) rotateX(${(up * 62 - dn * 38).toFixed(1)}deg) scale(${(1 - dn * .1 + (on ? .015 : 0)).toFixed(3)});`) + `opacity:${(o * (1 - dn * .35)).toFixed(2)};` + (o < .35 ? "pointer-events:none" : ""); }
   const f = G.find - y, atFind = f < vh * .62; G.now = best; G.atFind = atFind; G.p = p;
   if (stage) { stage.hero(G.hero); stage.view({ p, y, win: atFind ? { x: G.side ? G.win.x : innerWidth / 2, y: Math.max(G.side ? 0 : f + G.fh / 2, G.side ? G.win.y : 0), w: G.win.w, h: G.side ? G.win.h : G.fh } : { ...G.win, y: G.win.y + Math.max(0, G.hero - y), fix: y >= G.hero } }); stage.active(!document.hidden && !document.querySelector("dialog[open]")); }
