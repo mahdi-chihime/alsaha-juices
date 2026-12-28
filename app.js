@@ -42,18 +42,18 @@ function paint(dir = 0) {
 }
 function cost() { const p = priceOf(juices[at], size); $("#price").innerHTML = `<b class="n">${lang === "ar" ? `${ll(p)} <small>ل.ل</small>` : `<small>LL</small> ${ll(p)}`}</b><span class="n" dir="ltr">${usd(p)}</span>`; $("#add").textContent = T.add; }
 /* while scrolling the colour glides, on a swipe it rises like juice */
-const setC = c => { root.style.setProperty("--c", c); $(".flood").style.setProperty("--c", c); $("#sizes").style.setProperty("--cc", c); };
+const setC = c => { setC.c = c; root.style.setProperty("--c", c); $$(".flood,.cover,.under").forEach(e => e.style.setProperty("--c", c)); $("#sizes").style.setProperty("--cc", c); };
 const tint = c => { if (tint.c === c) return; tint.c = c; $$(".flood i").forEach(x => x.classList.remove("up")); root.classList.add("glide"); setC(c); $('meta[name="theme-color"]').content = c; };
-function color(c, now) { tint.c = c; root.classList.remove("glide");
+function color(c, now) { now = now || document.body.classList.contains("near"); tint.c = c; root.classList.remove("glide");
   if (now) setC(c); $('meta[name="theme-color"]').content = c;
   if (now || calm.matches) { setC(c); $$(".flood i").forEach(x => x.classList.remove("up")); return; }
   const [a, b] = $$(".flood i"), i = floodN++ % 2 ? b : a, o = i === a ? b : a; i.classList.remove("up"); i.style.setProperty("--f", c); i.style.zIndex = floodN; o.style.zIndex = 0; void i.offsetWidth; i.classList.add("up");
   i.onanimationend = e => { if (e.animationName === "up" && tint.c === c) { setC(c); i.classList.remove("up"); o.classList.remove("up"); } };
 }
-let pic = ""; const still = () => { const w = $("#now"); if (!document.body.classList.contains("live")) w.src = `img/${pic || "juice/" + juices[at].id}.webp`; const s = $("#still"); if (!document.body.classList.contains("live")) s.src = `img/juice/${juices[at].id}.webp`; };
+let pic = ""; const still = () => { const w = $("#now"); if (!document.body.classList.contains("live") || document.body.classList.contains("soon")) w.src = `img/${pic || "juice/" + juices[at].id}.webp`; const s = $("#still"); if (!document.body.classList.contains("live")) s.src = `img/juice/${juices[at].id}.webp`; };
 function go(i, dir) { i = (i + juices.length) % juices.length; if (i === at) return; const d = dir || (i > at ? 1 : -1); at = i; const x = root.dir === "rtl" ? -d : d; paint(x); color(BG[juices[at].id] || "#ff9a2e"); if (stage) { stage.show("juice"); stage.flavor(juices[at].id, -x); stage.size(SCALE[size], size > 2); prep(); } last = ["juice", juices[at].id, [SCALE[size], size > 2]].join(); showing = juices[at].id; still(); store.set("saha-juice", juices[at].id); }
 /* neighbours of this juice first, then the list from top to bottom */
-function prep() { const n = juices.length; stage.want([...[1, n - 1, 2, 3].map(i => ["juice", juices[(at + i) % n].id]), ...juices.map(j => ["juice", j.id]), ...sections.flatMap(s => window.JuiceStage.food[s.id] ? s.items.map(o => [s.id, o.id]).filter(([k, id]) => window.JuiceStage.food[k].includes(id)) : []), ["find", "pin"]]); }
+function prep() { const n = juices.length, food = sections.map(s => s.items.map(o => [s.id, o.id]).filter(([k, id]) => (window.JuiceStage.food[k] || []).includes(id))); stage.want([...[1, n - 1].map(i => ["juice", juices[(at + i) % n].id]), ...food.filter(f => f.length).map(f => f[0]), ["find", "pin"], ...[2, 3].map(i => ["juice", juices[(at + i) % n].id]), ...juices.map(j => ["juice", j.id]), ...food.flat()].filter((q, i, l) => l.findIndex(z => z[0] === q[0] && z[1] === q[1]) === i)); }
 function setSize(i, focus) { size = i; $$("#sizes button").forEach((b, k) => { b.setAttribute("aria-checked", k === i); b.tabIndex = k === i ? 0 : -1; if (k === i && focus) b.focus(); }); cost(); stage && stage.size(SCALE[i], i > 2); last = ["juice", juices[at].id, [SCALE[i], i > 2]].join(); }
 function rail() { $("#rail").innerHTML = juices.map((j, i) => `<button type="button" data-i="${i}" aria-label="${esc(name(j))}"><img src="img/fruit/${j.id}.webp" width="160" height="160" alt="" ${i > 6 ? 'loading="lazy"' : ""}></button>`).join(""); }
 
@@ -75,7 +75,7 @@ const cell = (o, i) => { const p = priceOf(o, i); return p ? `<button type="butt
 const nm = o => `<span class="nm"><b>${esc(name(o))}</b>${name(o) === sub(o) ? "" : `<small lang="${subLang()}">${esc(sub(o))}</small>`}</span>`;
 function list() {
   const cols = kind === "cups" ? [0, 1, 2] : [3, 4], b = $("#juices"); b.style.setProperty("--k", cols.length);
-  b.innerHTML = `<div class="row cols"><div id="kind" role="radiogroup" aria-label="${esc(T.kind)}">${["cups", "bottles"].map(k => `<button type="button" role="radio" aria-checked="${k === kind}" aria-label="${esc(T[k])}" data-k="${k}"><span>${esc(T[k])}</span></button>`).join("")}</div>${cols.map(i => `<span aria-hidden="true">${esc(sizes()[i])}</span>`).join("")}</div>` + juices.map(j => `<div class="row d" data-k="juice" data-f="${j.id}"><button type="button" class="go" aria-label="${esc(T.see)}: ${esc(name(j))}"><img src="img/fruit/${j.id}.webp" width="160" height="160" alt="" loading="lazy">${nm(j)}</button>${cols.map(i => cell(j, i).replace('<span class="n">', `<em>${esc(sizes()[i])}</em><span class="n">`)).join("")}</div>`).join("");
+  b.innerHTML = `<div class="under" style="--c:${setC.c}"></div><div class="row cols"><div id="kind" role="radiogroup" aria-label="${esc(T.kind)}">${["cups", "bottles"].map(k => `<button type="button" role="radio" aria-checked="${k === kind}" aria-label="${esc(T[k])}" data-k="${k}"><span>${esc(T[k])}</span></button>`).join("")}</div>${cols.map(i => `<span aria-hidden="true">${esc(sizes()[i])}</span>`).join("")}</div>` + juices.map(j => `<div class="row d" data-k="juice" data-f="${j.id}"><button type="button" class="go" aria-label="${esc(T.see)}: ${esc(name(j))}"><img src="img/fruit/${j.id}.webp" width="160" height="160" alt="" loading="lazy">${nm(j)}</button>${cols.map(i => cell(j, i).replace('<span class="n">', `<em>${esc(sizes()[i])}</em><span class="n">`)).join("")}</div>`).join("");
 }
 function rest() {
   $("#rest").innerHTML = sections.map(s => { const [, k, img, w, h] = LOOK[s.id] || []; return `<section id="${s.id}" class="sec"><div class="wrap"><h2 class="d">${esc(secName(s))}</h2>${s.items.map(o => `<div class="item d" data-k="${s.id}" data-f="${o.id}">${nm(o)}${o.byWeight ? `<span class="wt">${esc(T.weight)}</span>` : o.cups ? `<span class="tri">${[0, 1, 2].map(i => cell(o, i).replace('<span class="n">', `<em>${esc(sizes()[i])}</em><span class="n">`)).join("")}</span>` : cell(o)}</div>`).join("")}${img ? `<div class="pic ${k} d"><img src="img/${img}.webp" width="${w}" height="${h}" alt="${esc(secName(s))}" loading="lazy"></div>` : ""}</div></section>`; }).join("");
@@ -134,42 +134,38 @@ $("#map").href = M.map;
 $("#wa").href = "https://wa.me/" + M.whatsapp; $("#wa span").textContent = M.phone; $("#ig").href = "https://www.instagram.com/" + M.instagram.toLowerCase() + "/"; $("#ig span").textContent = M.instagram;
 
 /* ---------- scrolling: the 3D stays, the list rolls under it ---------- */
-let D = [], F = [], G = {}, pickSize = null, force = null, last = "", holdT = 0, lastT = 0;
+let shown = "juice", D = [], F = [], G = {}, pickSize = null, force = null, last = "", holdT = 0, lastT = 0;
 const top0 = e => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; };
 function measure() {
   if (!$("#juices .cols")) return; /* slow internet: the words are not here yet, it is measured when they are */
   const vh = innerHeight, w = $("#menu>.win"), side = getComputedStyle($("#menu")).display === "grid", bar = 61, wh = w.offsetHeight, cols = $("#juices .cols").offsetHeight;
   G = { vh, side, bar, hero: $("#stage").offsetHeight, edge: bar + (side ? 0 : wh), cols, win: side ? { x: w.getBoundingClientRect().left + w.offsetWidth / 2, y: bar + wh / 2, w: w.offsetWidth * .92, h: Math.min(wh * .92, w.offsetWidth * .92) } : { x: innerWidth / 2, y: bar + wh / 2, w: innerWidth, h: wh }, find: top0($("#find")) };
   /* how far to scroll until the list sits under the 3D: it follows the first screen with no gap */
-  G.run = side ? G.hero : Math.max(120, G.hero - wh); G.map = top0($("#map")); G.end = top0($("#juices")) + $("#juices").offsetHeight;
+  G.run = side ? G.hero : Math.max(120, G.hero - wh);
   const J = $("#juices"); J.classList.remove("big"); J.classList.toggle("big", $$("#juices .p").some(e => e.scrollWidth > e.clientWidth + 1)); /* very big phone text: prices go under the name */
   G.tabs = $$("#tabs a").map(a => Math.max(44, a.firstElementChild.getBoundingClientRect().width + 2 * parseFloat(getComputedStyle(a).paddingInlineEnd))); G.cur = null;
-  kindFit(); G.cols = $("#juices .cols").offsetHeight; stage && stage.refit(); D = $$("#menu .d").map(e => ({ e, y: top0(e), h: e.offsetHeight, k: "" })); F = D.filter(d => d.e.dataset.f); scrolled();
+  kindFit(); G.cols = $("#juices .cols").offsetHeight; $("#juices").style.setProperty("--ch", G.cols + "px"); stage && stage.refit(); D = $$("#menu .d").map(e => ({ e, y: top0(e), h: e.offsetHeight, k: "" })); F = D.filter(d => d.e.dataset.f); scrolled();
 }
 function toFocus(r) { const d = F.find(f => f.e === r); if (d) scrollTo({ top: tall(d) ? d.y - G.edge - G.cols - 6 : d.y + d.h / 2 - G.line, behavior: calm.matches ? "auto" : "smooth" }); }
-/* with very big phone text a line can be taller than the space: it is cut at the header instead of fading away */
-const tall = d => d.h > 130 && (d.e.dataset.f || d.e.classList.contains("pic")); /* and photos, so they leave no hole */
+/* with very big phone text a line can be taller than the space */
+const tall = d => d.h > 130;
 let tick = 0;
 function scrolled() {
   tick = 0; if (!G.hero) return; const y = Math.max(0, scrollY), vh = innerHeight, p = Math.min(1, y / G.run), edge = G.edge + G.cols, still = calm.matches; G.line = edge + Math.max(34, (vh - edge) * .28);
   document.body.classList.toggle("atcup", p < .55); /* the controls fade as they roll over the cup, but only after all of them have been on the screen */
   const f0 = Math.max(0, Math.min(1, G.side || document.body.classList.contains("live") ? (y - Math.max(0, G.hero + 61 - vh)) / G.run : (p - .74) * 2.4)), /* still pictures: nothing rolls over the cup, so only at the very end */ ps = f0.toFixed(2); if (ps !== G.ps) { G.ps = ps; $("#stage").style.setProperty("--p", ps); $("#more").style.setProperty("--p", ps); [.23, .3, .45].forEach((v, i) => document.body.classList.toggle("gone" + i, f0 >= v)); }
-  document.body.classList.toggle("docked", p > .84);
-  /* the cups/bottles switch leaves with the last juice, not over the crepes */
-  const co = Math.max(0, Math.min(1, (G.end - y - edge) / 36)).toFixed(2); if (co !== G.co) { G.co = co; const c = $("#juices .cols"); c.style.opacity = co; c.style.visibility = +co ? "" : "hidden"; }
-  /* very small screens or very big text: the picture gives way to the map button */
-  const w = G.side ? 1 : Math.max(0, Math.min(1, 1.25 - (G.edge - (G.map - y)) / (G.edge - G.bar) * 1.8)).toFixed(2); if (w !== G.w) { G.w = w; document.body.style.setProperty("--w", w); }
+  document.body.classList.toggle("docked", p > .84); if (p > .4 !== document.body.classList.contains("near")) { if (p > .4 && setC.c !== tint.c) color(tint.c, true); /* the cover and the page must have one colour */ document.body.classList.toggle("near", p > .4); }
+  /* how fast the page moves, in pixels per millisecond */
+  const now = performance.now(), fast = Math.abs(y - G.y) / Math.max(8, now - G.t) > 1.4; G.y = y; G.t = now;
   let best = null, bd = 1e9; for (const d of F) { const c = Math.max(0, Math.abs(d.y + d.h / 2 - y - G.line) - (tall(d) ? d.h / 2 : 0)); if (c < bd) { bd = c; best = d; } }
-  for (const d of D) { const c = d.y + d.h / 2 - y; if (c < -d.h || c > vh + d.h) { if (d.k !== "off") { d.k = "off"; d.e.style.cssText = "opacity:0;pointer-events:none"; } continue; }
-    const lim = d.e.dataset.k === "juice" ? edge : G.edge; if (tall(d)) { const cut = Math.max(0, Math.round(lim - (c - d.h / 2))), on = d === best && p > .8, k = "t" + cut + on; if (k !== d.k) { d.k = k; d.e.classList.toggle("on", on); d.e.style.cssText = cut ? `clip-path:inset(${cut}px -30px -40px)` : ""; } continue; }
-    const up = Math.max(0, Math.min(1, (lim + Math.min(d.h, 80) * .5 - (c - d.h / 2) - 4) / (Math.min(d.h, 90) * .9 + 14))), dn = Math.max(0, Math.min(1, (c - vh + 130) / 170)), on = d === best && p > .8, o = 1 - up * up, k = [up.toFixed(2), dn.toFixed(2), on].join(); if (k === d.k) continue; d.k = k;
-    d.e.classList.toggle("on", on); d.e.style.cssText = (still ? "" : `transform:perspective(620px) rotateX(${(up * 62 - dn * 38).toFixed(1)}deg) scale(${(1 - dn * .1 + (on ? .015 : 0)).toFixed(3)});`) + `opacity:${(o * (1 - dn * .35)).toFixed(2)};` + (o < .35 ? "pointer-events:none" : ""); }
+  for (const d of D) { const c = d.y + d.h / 2 - y, lim = d.e.dataset.k === "juice" ? edge : G.edge, big = tall(d), up = big ? 0 : Math.max(0, Math.min(1, (lim + Math.min(d.h, 80) * .5 - (c - d.h / 2) - 4) / (Math.min(d.h, 90) * .9 + 14))), dn = big ? 0 : Math.max(0, Math.min(1, (c - vh + 130) / 170)), on = d === best && p > .8, k = [up.toFixed(2), dn.toFixed(2), on].join(); if (k === d.k) continue; d.k = k;
+    d.e.classList.toggle("on", on); d.e.style.cssText = big || still ? "" : `transform:perspective(620px) rotateX(${(up * 46 - dn * 38).toFixed(1)}deg) scale(${(1 - dn * .1 + (on ? .015 : 0)).toFixed(3)});opacity:${(1 - dn * .35).toFixed(2)}`; }
   const f = G.find - y, atFind = f < G.line + 40 || (p === 1 && y + vh > document.documentElement.scrollHeight - 4); G.now = best; G.atFind = atFind; G.p = p;
   if (stage) { stage.hero(G.hero); stage.view({ p, y, win: { ...G.win, y: G.win.y + Math.max(0, G.run - y), fix: y >= G.run } }); stage.active(!document.hidden && !document.querySelector("dialog[open]")); }
   const at = $$("#tabs a"), ids = ["juice", ...sections.map(s => s.id), "find"], cur = p < .5 ? "" : atFind ? "find" : best && best.e.dataset.k; if (cur !== G.cur) { G.cur = cur; ids.forEach((id, i) => at[i].setAttribute("aria-current", id === cur)); pill(Math.max(0, ids.indexOf(cur))); }
-  token(!cur || cur === "juice" ? "fruit/" + (cur && best ? best.e.dataset.f : juices[G_at()].id) : cur === "find" ? "" : "tab/" + cur);
-  /* a fast flick should not pour ten juices: wait a moment, but not long */
-  const now = performance.now(); clearTimeout(holdT); if (now - lastT > 330) serve(); else holdT = setTimeout(serve, 90);
+  if (!fast || cur !== "juice") token(!cur || cur === "juice" ? "fruit/" + (cur && best ? best.e.dataset.f : juices[G_at()].id) : cur === "find" ? "" : "tab/" + cur);
+  /* a new section shows at once. Inside a section a fast flick pours nothing: the cup waits until the page slows down */
+  clearTimeout(holdT); const sec = p < .72 ? "juice" : atFind ? "find" : best ? best.e.dataset.k : "juice"; if (sec !== shown) serve(); else if (fast) holdT = setTimeout(scrolled, 130); else if (now - lastT > 330) serve(); else holdT = setTimeout(serve, 90);
 }
 /* the bar at the top: a dark pill glides to the section, and carries a picture of the line being read */
 const G_at = () => at;
@@ -178,13 +174,18 @@ $("#stage").addEventListener("focusin", e => { if (G.p > .2 && e.target.matches(
 function pill(i) { const w = G.tabs, el = $("#tabs .pill"), n = $("#tabs"), x = w.slice(0, i).reduce((a, b) => a + b, 0), wide = w[i] + (i < w.length - 1 ? 30 : 0), r = root.dir === "rtl" ? -1 : 1; el.style.width = wide + "px"; el.style.transform = `translateX(${r * x}px)`; n.scrollTo({ left: r * (x + wide / 2 + 4 - n.clientWidth / 2), behavior: calm.matches || !document.body.classList.contains("docked") ? "auto" : "smooth" }); }
 function token(t) { const m = $("#tabs .pill img"); if (m.dataset.t === t) return; const first = !m.dataset.t; m.dataset.t = t; m.style.visibility = t ? "" : "hidden"; if (!t) return; m.src = `img/${t}.webp`; if (!first && !calm.matches && m.animate && document.body.classList.contains("docked")) m.animate([{ transform: "rotate(-200deg) scale(.35)" }, { transform: "rotate(14deg) scale(1.14)", offset: .7 }, { transform: "none" }], { duration: 420, easing: "ease-out" }); }
 /* put what the reader is looking at into the 3D */
+const PIC = (k, id) => k === "juice" ? "juice/" + id : k === "find" ? "logo" : (LOOK[k] || [])[2] || "logo";
 function serve() {
   if (!juices.length) return; lastT = performance.now(); const r = force || (G.now && G.now.e), hero = G.p < .72 && !force; force = null; let k = "juice", id = juices[at].id, sz = [SCALE[size], size > 2], c = BG[id] || "#ff9a2e";
   if (!hero && G.atFind) { k = "find"; id = "pin"; c = FIND; } else if (!hero && r) { k = r.dataset.k; id = r.dataset.f; if (k === "juice") { const s = pickSize && pickSize.id === id && pickSize.s != null ? pickSize.s : kind === "cups" || !juices.find(j => j.id === id).bottles ? 1 : 3; sz = [SCALE[s], s > 2]; c = BG[id] || c; } else c = (LOOK[k] || ["#ffd27a"])[0]; }
   const key = [k, id, sz].join(); if (key === last) return;
   /* never wait for the 3D: the juice changes colour now and its fruit follows. Food takes over when it is ready */
-  if (stage && !stage.has(k, id)) { stage.want([[k, id]], true); if (k !== "juice" && !calm.matches) { last = ""; if (tint.c !== c) tint(c); clearTimeout(holdT); holdT = setTimeout(serve, 90); return; } }
-  last = key; showing = k === "juice" ? id : showing; if (!hero || tint.c !== c) tint(c); if (!stage) { pic = k === "juice" ? "juice/" + id : k === "find" ? "logo" : (LOOK[k] || [])[2] || "logo"; still(); return; }
+  shown = k;
+  if (stage && !stage.has(k, id)) { stage.want([[k, id]], true); if (k !== "juice" && !calm.matches) { last = ""; tint(c); clearTimeout(holdT); holdT = setTimeout(serve, 90);
+    /* until it is ready: another dish of the same section, or its photo. Never something from another section */
+    const other = F.map(d => d.e.dataset).find(d => d.k === k && stage.has(k, d.f)); document.body.classList.toggle("soon", !other); if (other) stage.show(k, other.f); else { pic = PIC(k, id); still(); } return; } }
+  document.body.classList.remove("soon");
+  last = key; showing = k === "juice" ? id : showing; if (!hero || tint.c !== c) tint(c); if (!stage) { pic = PIC(k, id); still(); return; }
   stage.show(k, id); if (k === "juice") { stage.flavor(id, 1); stage.size(...sz); }
 }
 addEventListener("scroll", () => { tick = tick || requestAnimationFrame(scrolled); }, { passive: true }); document.addEventListener("visibilitychange", scrolled); $$("dialog").forEach(d => { d.addEventListener("close", scrolled); });
@@ -197,5 +198,7 @@ color(BG[juices[at].id], true); still(); setTimeout(() => { if (!spoke) { lang =
 const live = on => { document.body.classList.toggle("live", on); measure(); };
 const no3d = () => { if (/[?&]flat\b/.test(location.search)) return true; if (navigator.connection && navigator.connection.saveData) return true; try { const c = document.createElement("canvas"), g = c.getContext("webgl2"); if (!g) return true; g.getExtension("WEBGL_lose_context")?.loseContext(); return false; } catch { return true; } };
 function start3d() { if (no3d()) return; const s = document.createElement("script"); s.src = "stage.js"; s.onload = () => { try { const st = window.JuiceStage.create($("#gl"), { onFirst() { live(true); }, onWeak() { stage = null; st.active(false); live(false); last = ""; still(); } }); st.calm(calm.matches); calm.addEventListener("change", () => st.calm(calm.matches)); st.side(root.dir === "rtl" ? -1 : 1); st.size(SCALE[size], size > 2); st.flavor(juices[at].id, 1); stage = st; last = ""; scrolled(); prep(); st.start(); $("#gl").addEventListener("webglcontextlost", () => { stage = null; live(false); last = ""; still(); }); window.__stage = st; } catch (e) { stage = null; document.body.classList.remove("live"); still(); } }; document.body.append(s); }
+/* the section photos early, so a fast scroll never meets an empty place */
+addEventListener("load", () => setTimeout(() => { photos.push(...["find", ...sections.map(s => s.id)].map(k => Object.assign(new Image(), { src: `img/${PIC(k)}.webp` }))); }, 900)); const photos = [];
 if (document.readyState === "complete") start3d(); else addEventListener("load", start3d);
 })();
