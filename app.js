@@ -97,15 +97,40 @@ let order = []; try { order = JSON.parse(store.get("saha-order") || "[]").filter
 let tm; const say = t => { const s = $("#say"); s.textContent = t; s.classList.add("on"); clearTimeout(tm); tm = setTimeout(() => s.classList.remove("on"), 1500); };
 const what = l => { const o = find(l.id), sec = sections.find(s => s.items.includes(o)); return { o, sec, size: l.s == null ? "" : sizes()[l.s], p: priceOf(o, l.s) * l.q }; };
 const label = l => { const w = what(l), pre = w.sec && w.sec.id === "crepe" ? T.crepe + ": " : ""; return pre + name(w.o) + (w.size ? ", " + w.size : ""); };
-/* the counter reads Arabic, so an order in another language carries the Arabic too */
-const AR = L.ar, plain = k => (k * 1000).toLocaleString("en-US"), arabic = l => { const w = what(l); return (w.sec && w.sec.id === "crepe" ? "كريب " : "") + w.o.ar + (l.s == null ? "" : "، " + [AR.small, AR.medium, AR.large, AR.ml, AR.litre][l.s]); };
+/* The cart stays localized. The shop receives one Arabic line per product. */
+const AR = L.ar;
+const arabicName = w => (w.sec && w.sec.id === "crepe" ? "كريب " : "") + w.o.ar;
+const arabic = l => arabicName(what(l)) + (l.s == null ? "" : "، " + [AR.small, AR.medium, AR.large, AR.ml, AR.litre][l.s]);
+function whatsappOrder() {
+  const groups = new Map();
+  for (const line of order) {
+    if (!groups.has(line.id)) groups.set(line.id, []);
+    groups.get(line.id).push(line);
+  }
+  const items = [];
+  for (const lines of groups.values()) {
+    const first = lines[0], item = arabicName(what(first));
+    if (first.s == null) {
+      items.push(first.q === 1 ? item : `${item} عدد ${first.q}`);
+      continue;
+    }
+    const sizes = lines.sort((a, b) => a.s - b.s).map(({ q, s }) => {
+      if (s < 3) return `${q} ${[AR.small, AR.medium, AR.large][s]}`;
+      const bottles = q === 1 ? "قنينة" : q === 2 ? "قنينتين" : `${q} قناني`;
+      return bottles + (s === 3 ? " نص ليتر" : " ليتر");
+    });
+    items.push(item + "، " + sizes.join(" و"));
+  }
+  return ["مرحبا، فيكن تحضّرولي هالطلب لو سمحتوا؟", "", ...items.map(item => "• " + item), "", "شكراً!"].join("\n");
+}
 function add(id, s) { const l = order.find(l => l.id === id && l.s === s); l ? l.q++ : order.push({ id, s, q: 1 }); bill(); stage && stage.hop(); say(`${T.added} ${label({ id, s })}`); }
 function bill() {
   store.set("saha-order", JSON.stringify(order)); const n = order.reduce((a, l) => a + l.q, 0), k = order.reduce((a, l) => a + what(l).p, 0), tot = money(k);
   $("#bar").hidden = $("#bagtop").hidden = !n; if (document.body.classList.contains("ordered") !== !!n) { document.body.classList.toggle("ordered", !!n); if (G.hero) measure(); } $("#bar").innerHTML = `<span>${T.order} (${n})</span><span><span class="n">${tot}</span> · <span class="n" dir="ltr">${usd(k)}</span></span>`; $("#bagtop").textContent = `${T.order} (${n})`;
   $("#lines").innerHTML = order.map((l, i) => { const w = what(l); return `<li><span class="nm"><b>${esc(label(l))}</b>${lang === "ar" ? "" : `<small lang="ar" dir="rtl">${esc(arabic(l))}</small>`}<small><span class="n">${ll(w.p)}</span> ${cur()} · <span class="n" dir="ltr">${usd(w.p)}</span></small></span><span class="q"><button type="button" data-i="${i}" data-d="-1" aria-label="${T.less}: ${esc(label(l))}">−</button><b>${l.q}</b><button type="button" data-i="${i}" data-d="1" aria-label="${T.more}: ${esc(label(l))}">+</button></span></li>`; }).join("");
   $("#total").innerHTML = `<span>${T.total}</span><span><b class="n">${tot}</b> <span class="n" dir="ltr">${usd(k)}</span></span>`;
-  $("#send").href = `https://wa.me/${M.whatsapp}?text=` + encodeURIComponent((lang === "ar" ? [T.hello, ...order.map(l => `${l.q} × ${label(l)}: ${money(what(l).p)}`), `${T.total}: ${tot} (${usd(k)})`] : [AR.hello, ...order.flatMap(l => [`${l.q} × ${arabic(l)}: ${plain(what(l).p)} ل.ل`, `(${label(l)})`]), `${AR.total}: ${plain(k)} ل.ل ($${(k * 1000 / M.rate).toFixed(2)})`]).join("\n")); if (!n && $("#order").hasAttribute("open")) shut($("#order"));
+  $("#send").href = `https://wa.me/${M.whatsapp}?text=` + encodeURIComponent(whatsappOrder());
+  if (!n && $("#order").hasAttribute("open")) shut($("#order"));
 }
 $("#lines").onclick = e => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.i, d = +b.dataset.d; order[i].q += d; if (order[i].q < 1) order.splice(i, 1); bill(); const n = $(`#lines [data-i="${Math.min(i, order.length - 1)}"][data-d="${d}"]`); n && n.focus(); };
 /* older phones have no real dialog: it opens as a plain sheet */
