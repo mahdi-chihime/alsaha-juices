@@ -49,7 +49,8 @@ function go(i, dir) { i = (i + juices.length) % juices.length; if (i === at) ret
 /* neighbours of this juice first, then the list from top to bottom */
 function prep() { const n = juices.length, food = sections.map(s => s.items.map(o => [s.id, o.id]).filter(([k, id]) => (window.JuiceStage.food[k] || []).includes(id))); stage.want([...[1, n - 1].map(i => ["juice", juices[(at + i) % n].id]), ...food.filter(f => f.length).map(f => f[0]), ["find", "pin"], ...[2, 3].map(i => ["juice", juices[(at + i) % n].id]), ...juices.map(j => ["juice", j.id]), ...food.flat()].filter((q, i, l) => l.findIndex(z => z[0] === q[0] && z[1] === q[1]) === i)); }
 /* the first screen is for show. A tap on the drink goes to its line in the menu */
-const see = () => { stage && stage.hop(); toFocus($(`#juices [data-f="${juices[at].id}"]`)); };
+/* the keyboard goes along, so the next Tab is the first price of that line */
+const see = () => { stage && stage.hop(); const r = $(`#juices [data-f="${juices[at].id}"]`); if (!r) return; toFocus(r); r.querySelector(".go").focus({ preventScroll: true }); };
 $("#see").onclick = e => { e.preventDefault(); see(); };
 
 /* swipe */
